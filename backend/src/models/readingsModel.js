@@ -13,15 +13,33 @@ function normalize(row) {
 }
 
 export const ReadingsModel = {
-  async list() {
-    const { data, error } = await supabase
+  // Ubah bagian ini untuk mendukung pagination
+  async list(page = 1, limit = 10) {
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    // Tambahkan { count: 'exact' } untuk menghitung total data
+    // Tambahkan .range(from, to) untuk membatasi data
+    const { data, count, error } = await supabase
       .from(TABLE)
-      .select("id, temperature, threshold_value, recorded_at")
+      .select("id, temperature, threshold_value, recorded_at", {
+        count: "exact",
+      })
       .order("recorded_at", { ascending: false })
-      .limit(100);
+      .range(from, to);
 
     if (error) throw error;
-    return data.map(normalize);
+
+    // Kembalikan data beserta meta informasi pagination
+    return {
+      data: data.map(normalize),
+      meta: {
+        page,
+        limit,
+        total: count,
+        totalPages: Math.ceil(count / limit),
+      },
+    };
   },
 
   async latest() {

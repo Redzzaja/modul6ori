@@ -1,16 +1,27 @@
 import { BACKEND_URL } from "./config.js";
+import { supabase } from "./supabase.js"; // Import supabase
 
 async function request(path, options = {}) {
   if (!BACKEND_URL) {
     throw new Error("BACKEND_URL is not set in app.json");
   }
 
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+
+  // SISIPKAN TOKEN JIKA ADA
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (session?.access_token) {
+    headers["Authorization"] = `Bearer ${session.access_token}`;
+  }
+
   const response = await fetch(`${BACKEND_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
 
   if (!response.ok) {
